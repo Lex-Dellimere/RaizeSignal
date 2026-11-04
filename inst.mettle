@@ -26,10 +26,10 @@
 
 import "std/mem";
 import "std/thread";
-import "../str/str";
-import "../context/context";
-import "../hub/hub";
-import "../channel/channel";
+import "raize_core/str/str";
+import "raize_core/context/context";
+import "raize_realtime/hub/hub";
+import "raize_realtime/channel/channel";
 import "html";
 import "render";
 

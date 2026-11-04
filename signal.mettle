@@ -35,9 +35,9 @@
 // runtime will provide (docs/design/realtime.md §4).
 
 import "std/mem";
-import "../str/str";
-import "../context/context";
-import "../channel/channel";
+import "raize_core/str/str";
+import "raize_core/context/context";
+import "raize_realtime/channel/channel";
 import "html";
 import "render";
 import "inst";

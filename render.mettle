@@ -13,8 +13,8 @@
 // replaces, an object without "s" merges, a string replaces.
 
 import "std/mem";
-import "../str/str";
-import "../context/json";
+import "raize_core/str/str";
+import "raize_core/context/json";
 import "html";
 
 export fn rz_html_render(h: RzHtml*, out: RzBuf*) {

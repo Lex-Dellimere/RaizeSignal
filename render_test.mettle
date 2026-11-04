@@ -2,7 +2,7 @@
 // code does, then check HTML, rendered JSON and diffs.
 
 import "std/mem";
-import "../str/str";
+import "raize_core/str/str";
 import "html";
 import "render";
 
