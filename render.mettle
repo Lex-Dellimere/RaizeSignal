@@ -1,16 +1,4 @@
-// raize/signal/render — a rendered tree as HTML, as JSON, and as a diff.
-//
-//   rz_html_render  flatten to HTML (the first, plain-HTTP response)
-//   rz_html_json    Phoenix's "rendered" JSON: {"s": [statics], "0": ..., }
-//                   a comprehension is {"s": [body statics], "d": [[...], ...]}
-//   rz_html_diff    only what changed between two renders of the same view:
-//                   changed text slots, nested diffs for children whose
-//                   statics are unchanged, whole values where the statics
-//                   differ (a different if branch, a different component),
-//                   and the whole "d" of a comprehension that changed
-//
-// The client merges a diff into its copy of the tree: an object with "s"
-// replaces, an object without "s" merges, a string replaces.
+// raize/signal/render: a rendered tree as HTML, as JSON, and as a diff.
 
 import "std/mem";
 import "raize_core/str/str";
@@ -106,7 +94,6 @@ export fn rz_html_json(h: RzHtml*, out: RzBuf*) {
   rz_buf_add_byte(out, 125);
 }
 
-// Deep equality of two renders (statics by fingerprint, slots by value).
 export fn rz_html_equal(a: RzHtml*, b: RzHtml*) -> bool {
   if (a == 0 || b == 0) { return a == b; }
   if (a->fp != b->fp || a->nstatics != b->nstatics) { return false; }

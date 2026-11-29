@@ -2,28 +2,33 @@
 
 Signals for the raize web framework: server-rendered real-time views with html literals, diff rendering and a small browser client.
 
-Package `raize_signal`, part of [RaizeWeb](https://github.com/Lex-Dellimere/RaizeWeb), the raize
-umbrella. Most apps import the whole framework with `import "raize/raize";`; use this package
-directly when you only need this layer:
+Add it in `mbuild.mettle`:
 
 ```mettle
+fn deps() {
+  mb_dep_path("raize_signal", "../raize_web/libs/signal");
+}
+```
+
+```mettle
+import "std/io";
+import "raize_core/core";
 import "raize_signal/signal";
+
+fn main() -> int32 {
+  var statics: string[2] = ["<p>Count: ", "</p>"];
+  var h: RzHtml* = rz_html_node(&statics[0], 2, 1);
+  rz_html_put_text(h, 0, "<3>");
+  var out: RzBuf* = rz_buf_new();
+  rz_html_render(h, out);
+  println(rz_buf_str(out));
+  rz_buf_free(out);
+  rz_html_free(h);
+  return 0;
+}
 ```
 
-Depends on: raize_core raize_realtime raize_template .
-
-## Build
-
-This repository is a git submodule of RaizeWeb at `libs/signal`. Until the Mettle registry carries the raize
-packages, they are path dependencies on each other inside that checkout, so build from there:
-
-```bash
-git clone --recursive https://github.com/Lex-Dellimere/RaizeWeb.git raize_web
-cd raize_web/libs/signal && mbuild check
-```
-
-The tests for every raize package run from RaizeWeb (`mbuild integration`); see its README for
-the few repositories it expects next to `raize_web`.
+The API reference is [docs/api.md](docs/api.md).
 
 ## License
 

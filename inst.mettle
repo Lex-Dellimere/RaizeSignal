@@ -1,28 +1,4 @@
-// raize/signal/inst — Signal definitions, live instances, and pushes.
-//
-// An instance is one connected page: its state, its last rendered tree, and
-// the socket it lives on. Everything here runs on the hub thread except
-// rz_signal_publish, which copies its arguments and hands them to the hub.
-//
-// Pushes are ordinary messages. A Signal's message enum carries the events
-// from the page *and* the events from the server (`Tick(int32)`), and both go
-// through the same update():
-//
-//   fn todos_mount(s: Todos*) {
-//     rz_signal_subscribe("todos:nudges");          // this page, this topic
-//   }
-//   TodosMsg__publish("todos:nudges", Nudged(1));   // any thread
-//
-// Every instance is also subscribed to its Signal's name, so
-// `TodosMsg__publish("todos", Tick(n))` reaches every open todos page.
-// Delivery decodes the message, runs update and view, and pushes the diff as
-// a "diff" event: [join_ref, null, "signal:<name>", "diff", {"diff": ...}].
-// A message an instance cannot decode (another Signal's enum on a shared
-// topic) is ignored.
-//
-// Subscriptions belong to the running instance (rz_signal_subscribe works in
-// mount and update), the way a process subscribes itself in Phoenix. The
-// first-GET render has no instance, so subscribing there does nothing.
+// raize/signal/inst: Signal definitions, live instances, and pushes.
 
 import "std/mem";
 import "std/thread";
@@ -36,15 +12,13 @@ import "render";
 export const RZ_SIGNAL_MAX: int32 = 32;
 export const RZ_SIGNAL_MAX_SUBS: int64 = 16;
 
-// State pointers are erased to rawptr here; NameMsg__signal checked the real
-// types when the app registered the Signal.
 export struct RzSignalDef {
   name: string;
   size: int64;
-  mount: fn(rawptr) -> void;                     // 1-arg form (rz_signal_define_raw); or 0
-  mount_conn: fn(rawptr, RzConn*) -> int32;      // 2-arg form (rz__signal_define); or 0
-  path: string;    // the page path its sockets must be opened for; "" = any (borrowed)
-  handle: fn(rawptr, string, string) -> int32;   // decode + update
+  mount: fn(rawptr) -> void;
+  mount_conn: fn(rawptr, RzConn*) -> int32;
+  path: string;  // the page path its sockets must be opened for; "" = any (borrowed)
+  handle: fn(rawptr, string, string) -> int32;
   view: fn(rawptr) -> RzHtml*;
   leave: fn(rawptr) -> void;
 }
@@ -54,12 +28,11 @@ export struct RzSignalInst {
   state: rawptr;
   last: RzHtml*;
   sock: int64;
-  topic: string;          // owned: "signal:<name>"
-  join_ref: string;       // owned raw JSON
-  subs: RzStrList*;    // owned topic names
+  topic: string;
+  join_ref: string;
+  subs: RzStrList*;
 }
 
-// Written while the app starts (before the server runs), read-only after.
 var g_rz_signals: RzSignalDef* = 0;
 var g_rz_signal_count: int32 = 0;
 var g_rz_signal_hub: RzHub* = 0;
@@ -68,10 +41,9 @@ var g_rz_signal_insts: RzSignalInst** = 0;
 var g_rz_signal_ninst: int32 = 0;
 var g_rz_signal_cap: int32 = 0;
 var g_rz_signal_current: RzSignalInst* = 0;
-var g_rz_signal_current_tid: uint32 = 0;     // the thread that set it
+var g_rz_signal_current_tid: uint32 = 0;
 var g_rz_signal_arena: RzArena* = 0;
 
-// True once any Signal is defined.
 export fn rz_signal_find_any() -> bool {
   return g_rz_signal_count > 0;
 }
@@ -108,8 +80,6 @@ export fn rz_signal_arena() -> RzArena* {
   if (g_rz_signal_arena == 0) { g_rz_signal_arena = rz_arena_new(); }
   return g_rz_signal_arena;
 }
-
-// ---- instances ------------------------------------------------------------
 
 export fn rz_signal_inst_new(def: RzSignalDef*, ctx: RzChanCtx*) -> RzSignalInst* {
   var inst: RzSignalInst* = (RzSignalInst*)calloc(1, sizeof(RzSignalInst));
@@ -167,15 +137,11 @@ export fn rz_signal_inst_free(inst: RzSignalInst*) {
   free((rawptr)inst);
 }
 
-// The instance whose mount/update is running (0 outside one).
 export fn rz_signal_set_current(inst: RzSignalInst*) {
   g_rz_signal_current = inst;
   g_rz_signal_current_tid = GetCurrentThreadId();
 }
 
-// The running instance, but only on the thread running it: the first-GET
-// render runs mount on an HTTP worker, which must not see (or subscribe) the
-// instance the hub thread happens to be updating at that moment.
 fn rz_signal_running() -> RzSignalInst* {
   var inst: RzSignalInst* = g_rz_signal_current;
   if (inst == 0 || g_rz_signal_current_tid != GetCurrentThreadId()) { return 0; }
@@ -187,7 +153,6 @@ export fn rz_signal_live_count() -> int32 {
   return g_rz_signal_ninst;
 }
 
-// Subscribes the running instance to `topic`. Call from mount or update.
 export fn rz_signal_subscribe(topic: string) {
   var inst: RzSignalInst* = rz_signal_running();
   if (inst == 0 || topic.length == 0) { return; }
@@ -210,10 +175,6 @@ fn rz_signal_listens(inst: RzSignalInst*, topic: string) -> bool {
   return false;
 }
 
-// Applies one message, ["Variant", value?], to an instance: decode, update,
-// view, and append {"diff": ...} to `out`. Returns 0, 1 for a malformed
-// message, 2 for one this Signal's enum does not have. `changed` is set when
-// the diff is not empty.
 export fn rz_signal_apply(inst: RzSignalInst*, msg: string, out: RzBuf*, changed: bool*) -> int32 {
   rz_arena_reset(rz_signal_arena());
   var name_raw: string = rz_str_empty();
@@ -236,8 +197,6 @@ export fn rz_signal_apply(inst: RzSignalInst*, msg: string, out: RzBuf*, changed
   inst->last = next;
   return 0;
 }
-
-// ---- publish / deliver ----------------------------------------------------
 
 struct RzSignalPub {
   topic: string;
@@ -271,9 +230,6 @@ fn rz_signal_deliver(hub: RzHub*, arg: rawptr) {
   free((rawptr)p);
 }
 
-// Sends an encoded message (["Variant", value]) to every instance listening
-// on `topic`. Any thread. Use the generated NameMsg__publish instead of
-// calling this directly. Returns false when the hub's mailbox is full.
 export fn rz_signal_publish(topic: string, msg: string) -> bool {
   if (g_rz_signal_hub == 0) { return false; }
   var p: RzSignalPub* = (RzSignalPub*)calloc(1, sizeof(RzSignalPub));

@@ -1,5 +1,4 @@
 // Tests for raize/signal/html + render: build trees the way generated view
-// code does, then check HTML, rendered JSON and diffs.
 
 import "std/mem";
 import "raize_core/str/str";
@@ -11,7 +10,6 @@ const T_ITEM: string[2] = ["<li>", "</li>"];
 const T_YES: string[2] = ["<b>", "</b>"];
 const T_NO: string[1] = ["<i>none</i>"];
 
-// title, items, and an optional child: what a view returns.
 fn t_page(title: string, a: string, b: string, flag: bool) -> RzHtml* {
   var h: RzHtml* = rz_html_node(&T_PAGE[0], 3, 11);
   rz_html_put(h, 0, title);
@@ -65,7 +63,6 @@ fn t_json(h: RzHtml*) -> RzBuf* {
 }
 
 @test fn t_rz_html_diff_children() -> int32 {
-  // Slot 0 of an outer node holds either a <b> node or an <i> node.
   var fail: int32 = 0;
   var o1: RzHtml* = rz_html_node(&T_ITEM[0], 2, 33);
   var y1: RzHtml* = rz_html_node(&T_YES[0], 2, 44);
@@ -76,12 +73,10 @@ fn t_json(h: RzHtml*) -> RzBuf* {
   rz_html_put(y2, 0, 2);
   rz_html_put(o2, 0, y2);
   var out: RzBuf* = rz_buf_new();
-  // Same statics: a nested diff without "s".
   if (!rz_html_diff(o1, o2, out) || !rz_str_eq(rz_buf_str(out), "{{\"0\":{{\"0\":\"2\"}}")) { fail = 1; }
   out->len = 0;
   var o3: RzHtml* = rz_html_node(&T_ITEM[0], 2, 33);
   rz_html_put(o3, 0, rz_html_node(&T_NO[0], 1, 55));
-  // Different statics: the whole branch, with "s".
   if (fail == 0 && (!rz_html_diff(o2, o3, out) || !rz_str_eq(rz_buf_str(out), "{{\"0\":{{\"s\":[\"<i>none</i>\"]}}"))) { fail = 2; }
   out->len = 0;
   rz_html_render(o3, out);

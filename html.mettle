@@ -1,22 +1,4 @@
-// raize/signal/html — the rendered tree a view returns.
-//
-// A view's html"""...""" literal is compiled (by tools/rzpp today, by a
-// compiler metafunction later) into calls to this builder. The result is a
-// tree with the shape Phoenix's diff protocol has:
-//
-//   RzHtml    statics (a const string array made at build time, never copied)
-//             + one dynamic slot between each pair of statics
-//   slot      TEXT   already-escaped text
-//             NODE   a nested RzHtml (an if branch, a component)
-//             LIST   a comprehension: one shared statics array (the for body)
-//                    and N entries, each an RzHtml using those statics
-//
-// Every RzHtml owns its slots, children and lists; rz_html_free releases the
-// whole tree. Statics are never owned (they are program constants).
-//
-// Values reach a slot through rz_html_put, which dispatches on the hole's
-// type with the RzHtmlPut trait: strings and numbers are escaped text, an
-// RzHtml* is a child node. Unescaped text needs rz_html_put_raw, by name.
+// raize/signal/html: the rendered tree a view returns.
 
 import "std/mem";
 import "raize_core/str/str";
@@ -38,19 +20,18 @@ export struct RzHtmlList {
 
 export struct RzHtmlSlot {
   kind: int32;
-  text: string;          // TEXT: owned, escaped
-  node: RzHtml*;         // NODE: owned
-  list: RzHtmlList*;     // LIST: owned
+  text: string;
+  node: RzHtml*;
+  list: RzHtmlList*;
 }
 
 export struct RzHtml {
-  statics: string*;      // program constant
+  statics: string*;
   nstatics: int32;
-  fp: int64;             // fingerprint of the statics, computed at build time
-  slots: RzHtmlSlot*;    // nstatics - 1 of them
+  fp: int64;
+  slots: RzHtmlSlot*;
 }
 
-// A node over `n` statics with fingerprint `fp`. Every slot starts empty.
 export fn rz_html_node(statics: string*, n: int32, fp: int64) -> RzHtml* {
   var h: RzHtml* = (RzHtml*)calloc(1, sizeof(RzHtml));
   if (h == 0) { return 0; }
@@ -103,7 +84,6 @@ fn rz_html_slot(h: RzHtml*, i: int32) -> RzHtmlSlot* {
   return s;
 }
 
-// Slot i gets `s` escaped.
 export fn rz_html_put_text(h: RzHtml*, i: int32, s: string) {
   var slot: RzHtmlSlot* = rz_html_slot(h, i);
   if (slot == 0) { return; }
@@ -113,7 +93,6 @@ export fn rz_html_put_text(h: RzHtml*, i: int32, s: string) {
   slot->text = rz_buf_take(b);
 }
 
-// Slot i gets `s` as is. The only way to insert unescaped markup.
 export fn rz_html_put_raw(h: RzHtml*, i: int32, s: string) {
   var slot: RzHtmlSlot* = rz_html_slot(h, i);
   if (slot == 0) { return; }
@@ -133,7 +112,6 @@ export fn rz_html_put_node(h: RzHtml*, i: int32, child: RzHtml*) {
   slot->node = child;
 }
 
-// Slot i becomes a comprehension over the given body statics.
 export fn rz_html_list(h: RzHtml*, i: int32, statics: string*, n: int32, fp: int64) -> RzHtmlList* {
   var slot: RzHtmlSlot* = rz_html_slot(h, i);
   if (slot == 0) { return 0; }
@@ -164,10 +142,6 @@ export fn rz_html_item(l: RzHtmlList*) -> RzHtml* {
   l->count = l->count + 1;
   return e;
 }
-
-// ---------------------------------------------------------------------------
-// Hole values: one generic entry point, dispatched by type.
-// ---------------------------------------------------------------------------
 
 export trait RzHtmlPut { fn rz_put_into(self: Self, h: RzHtml*, i: int32); }
 
