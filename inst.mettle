@@ -17,7 +17,7 @@ export struct RzSignalDef {
   size: int64;
   mount: fn(rawptr) -> void;
   mount_conn: fn(rawptr, RzConn*) -> int32;
-  path: string;  // the page path its sockets must be opened for; "" = any (borrowed)
+  path: string;  // the page path its sockets must be opened for, "" = any (borrowed)
   handle: fn(rawptr, string, string) -> int32;
   view: fn(rawptr) -> RzHtml*;
   leave: fn(rawptr) -> void;
@@ -36,7 +36,7 @@ export struct RzSignalInst {
 var g_rz_signals: RzSignalDef* = 0;
 var g_rz_signal_count: int32 = 0;
 var g_rz_signal_hub: RzHub* = 0;
-// Hub thread only.
+// hub thread only.
 var g_rz_signal_insts: RzSignalInst** = 0;
 var g_rz_signal_ninst: int32 = 0;
 var g_rz_signal_cap: int32 = 0;
@@ -57,8 +57,16 @@ export fn rz_signal_find(name: string) -> RzSignalDef* {
   return 0;
 }
 
-// Adds a definition; the caller defines the channel on the first one.
-export fn rz_signal_add_def(hub: RzHub*, name: string, size: int64, mount: fn(rawptr) -> void, handle: fn(rawptr, string, string) -> int32, view: fn(rawptr) -> RzHtml*, leave: fn(rawptr) -> void) -> int32 {
+// adds a definition, the caller defines the channel on the first one.
+export fn rz_signal_add_def(
+  hub: RzHub*,
+  name: string,
+  size: int64,
+  mount: fn(rawptr) -> void,
+  handle: fn(rawptr, string, string) -> int32,
+  view: fn(rawptr) -> RzHtml*,
+  leave: fn(rawptr) -> void
+) -> int32 {
   if (g_rz_signals == 0) {
     g_rz_signals = (RzSignalDef*)calloc((int64)RZ_SIGNAL_MAX, sizeof(RzSignalDef));
     if (g_rz_signals == 0) { return -1; }
@@ -148,7 +156,7 @@ fn rz_signal_running() -> RzSignalInst* {
   return inst;
 }
 
-// Number of connected Signal pages (hub thread).
+// number of connected Signal pages (hub thread).
 export fn rz_signal_live_count() -> int32 {
   return g_rz_signal_ninst;
 }

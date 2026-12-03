@@ -100,7 +100,7 @@ export fn rz_html_put_raw(h: RzHtml*, i: int32, s: string) {
   slot->text = rz_str_dup(s);
 }
 
-// Slot i gets a child node (owned from now on). A null child is empty.
+// slot i gets a child node (owned from now on). A null child is empty.
 export fn rz_html_put_node(h: RzHtml*, i: int32, child: RzHtml*) {
   var slot: RzHtmlSlot* = rz_html_slot(h, i);
   if (slot == 0) {
@@ -125,7 +125,7 @@ export fn rz_html_list(h: RzHtml*, i: int32, statics: string*, n: int32, fp: int
   return l;
 }
 
-// Appends one entry to a comprehension and returns it for its slots.
+// appends one entry to a comprehension and returns it for its slots.
 export fn rz_html_item(l: RzHtmlList*) -> RzHtml* {
   if (l == 0) { return 0; }
   if (l->count == l->cap) {
@@ -162,7 +162,11 @@ impl RzHtmlPut for int64 {
 }
 impl RzHtmlPut for bool {
   fn rz_put_into(self: Self, h: RzHtml*, i: int32) {
-    if (self) { rz_html_put_raw(h, i, "true"); } else { rz_html_put_raw(h, i, "false"); }
+    if (self) {
+      rz_html_put_raw(h, i, "true");
+    } else {
+      rz_html_put_raw(h, i, "false");
+    }
   }
 }
 impl RzHtmlPut for RzHtml* {
